@@ -47,6 +47,8 @@ def open_gate(db, name, operation):
     row = ticket(db, name, operation)
     if row['gate'] != 'accepted':
         raise Refused('impression blocked by the measured mark')
+    if row['tape'] != gauge['stamp']:
+        raise Refused('stored receipt belongs to another tape')
     if row['epoch'] != gauge['epoch'] or row['landed_phase'] != gauge['physical']:
         raise Refused('stored receipt is historical; take a current impression before opening the gate')
     current = db.execute('SELECT MAX(serial) FROM impressions WHERE station=?', (name,)).fetchone()[0]

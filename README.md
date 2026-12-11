@@ -29,7 +29,7 @@ curl http://127.0.0.1:8080/healthz
 curl http://127.0.0.1:8080/station/press
 ```
 
-字段与试车命令见 [接口规范](docs/SPEC.md)，数据布局见 [工程设计](docs/DESIGN.md)。
+字段与试车命令见 [接口规范](docs/SPEC.md)，数据布局见 [工程设计](docs/DESIGN.md)，修复复查见 [回归与操作手册](docs/RUNBOOK.md)。
 
 ## 可选 Docker Compose
 

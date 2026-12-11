@@ -44,6 +44,7 @@ def commands():
         'travel-log': (register.travel_log, 'name first:i through:i'), 'queue': (register.work_queue, 'name operations:j'),
         'compare-mark': (review.compare_expectation, 'name operation physical:i'),
         'pair-drill': (drill.station_pair, 'name'), 'index-runbook': (drill.exercise_frames, 'name changes:j'),
+        'default-drill': (drill.default_run, 'name'), 'reindex-pair': (drill.reindex_pair, 'name'),
     }
 
 

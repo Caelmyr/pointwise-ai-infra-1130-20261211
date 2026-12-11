@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .. import capture, motor, register, review, sleeve
-from ..db import connect
+from ..db import Refused, connect
 
 
 def sample(side, slot, amplitude):
@@ -85,4 +85,43 @@ def station_pair(db, name):
                 checks[policy] = dict(mounted=mounted['stamp'], actual=result,
                                       gate=register.open_gate(later, 'stage', policy),
                                       intact=review.check_press(later, 'stage')['intact'])
-    return dict(tape=tape['stamp'], checks=checks)
+    return dict(tape=tape['stamp'], peaks=tape['peaks'], checks=checks)
+
+
+def default_run(db, name):
+    """Exercise the no-policy promise on the eight-slot two-peak tape."""
+    rows = [sample('master', 0, 1), sample('master', 4, 1), sample('camera', 1, 1), sample('camera', 5, 1)]
+    tape = scan(db, name, 8, [rows])['tape']
+    sleeve.mount(db, name, tape)
+    motor.boot(db, name, name, 2, 0, 1)
+    result = register.align(db, name, 'trial')
+    holds = motor.observation(db, name)
+    permit = register.open_gate(db, name, 'trial')
+    return dict(tape=tape['stamp'], peaks=tape['peaks'], impression=result, permit=permit,
+                physical=holds['physical'], default=result['policy'])
+
+
+def reindex_pair(db, name):
+    """Keep the paper still, change the encoder, then align a fresh order."""
+    rows = [sample('master', 0, 1), sample('master', 4, 1), sample('camera', 1, 1), sample('camera', 5, 1)]
+    tape = scan(db, name, 8, [rows])['tape']
+    sleeve.mount(db, name, tape)
+    motor.boot(db, name, name, 2, 0, 1)
+    first = register.align(db, name, 'first')
+    first_permit = register.open_gate(db, name, 'first')
+    paper = motor.observation(db, name)['physical']
+    changed = motor.reindex(db, name, 1, -1)
+    retried = register.ticket(db, name, 'first')
+    retried_again = register.align(db, name, 'first')
+    stale = None
+    try:
+        register.open_gate(db, name, 'first')
+    except Refused as exc:
+        stale = str(exc)
+    fresh = register.align(db, name, 'second')
+    second_permit = register.open_gate(db, name, 'second')
+    return dict(tape=tape['stamp'], peaks=tape['peaks'], first=first, first_permit=first_permit,
+                paper=paper, reindex=changed, retried=retried, same_receipt=retried == first,
+                retried_again=retried_again == first, stale_gate=stale,
+                fresh=fresh, second_permit=second_permit,
+                physical=motor.observation(db, name)['physical'])

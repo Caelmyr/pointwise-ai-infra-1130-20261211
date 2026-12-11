@@ -1,6 +1,5 @@
 """Calculate the signed phase response in a fixed positive physical direction."""
 
-from collections import defaultdict
 from ..capture import bins, read_ring
 from ..db import Refused
 
@@ -12,12 +11,18 @@ def add_pairs(width, master, camera, into):
 
 
 def response(width, rows):
-    profiles = defaultdict(lambda: {'master': [], 'camera': []})
+    """Score every phase over the whole circumference.
+
+    Piece cuts are transport details, not physical boundaries.  A master slot
+    from one piece and a camera slot from another still describe the same
+    template/scan pair, so every physical slot contributes exactly once.
+    Missing slots stay absent, which is the same as multiplying by zero.
+    """
+    profiles = {'master': [], 'camera': []}
     for row in rows:
-        profiles[row['part']][row['side']].append((row['slot'], row['amplitude']))
+        profiles[row['side']].append((row['slot'], row['amplitude']))
     totals = [0] * width
-    for piece in profiles.values():
-        add_pairs(width, piece['master'], piece['camera'], totals)
+    add_pairs(width, profiles['master'], profiles['camera'], totals)
     return totals
 
 

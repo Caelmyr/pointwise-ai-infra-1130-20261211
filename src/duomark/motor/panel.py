@@ -70,3 +70,20 @@ def move(db, name, steps):
     actual = phase_at(landed, before['origin'], before['hand'], width)
     db.execute('UPDATE stations SET physical=? WHERE name=?', (actual, name))
     return actual, landed
+
+
+def steps_between(start, physical, gauge, reverse):
+    """Relative commands that carry the paper from ``start`` to ``physical``.
+
+    Both endpoints are physical phases.  The encoder frame only decides the
+    sign of the command: a positive physical displacement needs ``hand``
+    steps, so a negative detent count can still be forward feed.  ``reverse``
+    permits the shorter arc, which may run against the forward feed direction.
+    """
+    width = gauge['width']
+    forward = (physical - start) % width
+    if reverse:
+        backward = forward - width
+        if abs(backward) < forward:
+            return gauge['hand'] * backward
+    return gauge['hand'] * forward
